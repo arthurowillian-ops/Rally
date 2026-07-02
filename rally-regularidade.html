@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<title>Rally de Regularidade</title>
+<style>
+  :root{
+    --bg:#0c0e11;
+    --surface:#15181d;
+    --surface-2:#1c2026;
+    --line:#262b32;
+    --text:#e7eaee;
+    --muted:#8b939e;
+    --idle:#4b525c;
+    --verde:#2ecc71;
+    --amarelo:#f5b833;
+    --vermelho:#ff4d4d;
+    --ring-track:#22272e;
+    --focus:#5b8cff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;
+    min-height:100dvh;
+  }
+  .wrap{
+    flex:1;width:100%;max-width:520px;margin:0 auto;
+    padding:22px 20px 32px;
+    display:flex;flex-direction:column;
+  }
+
+  /* topo */
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand h1{font-size:15px;font-weight:600;letter-spacing:.5px;margin:0;text-transform:uppercase}
+  .brand span{font-size:11px;color:var(--muted);letter-spacing:.5px}
+  .conn{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--idle);transition:background .3s}
+  .dot.ok{background:var(--verde)}
+  .dot.off{background:var(--vermelho)}
+
+  /* mostrador */
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:340px}
+  .gauge{position:relative;width:300px;height:300px;max-width:82vw;max-height:82vw}
+  .gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .track{fill:none;stroke:var(--ring-track);stroke-width:10}
+  .arc{fill:none;stroke:var(--idle);stroke-width:10;stroke-linecap:round;
+       transition:stroke .35s ease, stroke-dashoffset .12s linear}
+  .readout{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .clock{
+    font-family:'JetBrains Mono',ui-monospace,'SF Mono','Roboto Mono',Consolas,monospace;
+    font-size:64px;font-weight:600;line-height:1;letter-spacing:-1px;
+    font-variant-numeric:tabular-nums;color:var(--idle);
+    transition:color .35s ease;
+  }
+  .state-label{margin-top:12px;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);height:14px}
+  .overtime .clock{animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+
+  /* config */
+  .config{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:8px}
+  .config .lbl{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px}
+  .time-input{display:flex;align-items:baseline;justify-content:center;gap:6px;margin-bottom:14px}
+  .time-input input{
+    width:76px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;
+    color:var(--text);font-family:'JetBrains Mono',ui-monospace,monospace;font-size:30px;
+    text-align:center;padding:8px 4px;font-variant-numeric:tabular-nums;
+  }
+  .time-input input:focus{outline:2px solid var(--focus);outline-offset:1px}
+  .time-input .sep{font-size:26px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+  .time-input .cap{display:block;font-size:10px;color:var(--muted);text-align:center;margin-top:4px;letter-spacing:1px}
+  .presets{display:flex;gap:8px}
+  .presets button{
+    flex:1;background:var(--surface-2);border:1px solid var(--line);color:var(--muted);
+    border-radius:9px;padding:9px 0;font-size:12px;cursor:pointer;transition:.15s;font-weight:500;
+  }
+  .presets button:hover{border-color:var(--idle);color:var(--text)}
+  .presets button:active{transform:scale(.97)}
+
+  /* ações */
+  .actions{display:flex;gap:10px;margin-top:14px}
+  .btn{
+    flex:1;border:none;border-radius:12px;padding:15px 0;font-size:14px;font-weight:600;
+    letter-spacing:.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;
+    transition:.15s;font-family:inherit;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.35;cursor:not-allowed}
+  .btn-start{background:var(--verde);color:#04140a}
+  .btn-stop{background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+  .btn svg{width:16px;height:16px}
+
+  /* histórico */
+  .history{margin-top:22px}
+  .history h2{font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin:0 0 10px;font-weight:600}
+  .row{display:flex;align-items:center;justify-content:space-between;padding:11px 12px;background:var(--surface);
+       border:1px solid var(--line);border-radius:10px;margin-bottom:7px;font-size:13px}
+  .row .meta{display:flex;flex-direction:column;gap:2px}
+  .row .meta .t{color:var(--muted);font-size:11px}
+  .row .val{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums;font-weight:600}
+  .row .tag{font-size:10px;padding:3px 8px;border-radius:20px;letter-spacing:.5px;text-transform:uppercase}
+  .tag.no-prazo{background:rgba(46,204,113,.12);color:var(--verde)}
+  .tag.atrasado{background:rgba(255,77,77,.12);color:var(--vermelho)}
+  .empty{color:var(--muted);font-size:12px;text-align:center;padding:14px}
+
+  @media (max-width:400px){ .clock{font-size:54px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>Rally</h1>
+      <span>Lead Time</span>
+    </div>
+    <div class="conn">
+      <span id="connText">local</span>
+      <span class="dot" id="connDot"></span>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="gauge">
+      <svg viewBox="0 0 300 300">
+        <circle class="track" cx="150" cy="150" r="140"></circle>
+        <circle class="arc" id="arc" cx="150" cy="150" r="140"></circle>
+      </svg>
+      <div class="readout">
+        <div class="clock" id="clock">00:00</div>
+      </div>
+    </div>
+    <div class="state-label" id="stateLabel">aguardando</div>
+  </div>
+
+  <div class="config" id="config">
+    <div class="lbl">Tempo previsto</div>
+    <div class="time-input">
+      <div>
+        <input type="number" id="inMin" min="0" max="99" value="01" inputmode="numeric" />
+        <span class="cap">min</span>
+      </div>
+      <span class="sep">:</span>
+      <div>
+        <input type="number" id="inSec" min="0" max="59" value="00" inputmode="numeric" />
+        <span class="cap">seg</span>
+      </div>
+    </div>
+    <div class="presets">
+      <button data-s="30">30s</button>
+      <button data-s="60">1min</button>
+      <button data-s="300">5min</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-start" id="btnStart">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      Iniciar
+    </button>
+    <button class="btn btn-stop" id="btnStop" disabled>
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+      Finalizar
+    </button>
+  </div>
+
+  <div class="history">
+    <h2>Execuções recentes</h2>
+    <div id="historyList"><div class="empty">Nenhuma execução registrada.</div></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, push, onValue, serverTimestamp, query, orderByChild, limitToLast }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+/* ---------- Firebase ---------- */
+const firebaseConfig = {
+  apiKey: "AIzaSyAX__idYBWE25Q6NpAtHVgiTfP8B1vFyt0",
+  authDomain: "dager-sistema.firebaseapp.com",
+  databaseURL: "https://dager-sistema-default-rtdb.firebaseio.com",
+  projectId: "dager-sistema",
+  storageBucket: "dager-sistema.firebasestorage.app",
+  messagingSenderId: "237752779511",
+  appId: "1:237752779511:web:642a6020190afb0d6d49f2"
+};
+
+let db = null, online = false;
+const connDot = document.getElementById('connDot');
+const connText = document.getElementById('connText');
+try {
+  const app = initializeApp(firebaseConfig);
+  db = getDatabase(app);
+  // indicador de conexão nativo do RTDB
+  onValue(ref(db, '.info/connected'), (snap) => {
+    online = snap.val() === true;
+    connDot.className = 'dot ' + (online ? 'ok' : 'off');
+    connText.textContent = online ? 'online' : 'offline';
+  });
+  subscribeHistory();
+} catch (e) {
+  console.warn('Firebase indisponível, rodando local:', e);
+  connDot.className = 'dot off';
+  connText.textContent = 'local';
+}
+
+/* ---------- Elementos ---------- */
+const clock = document.getElementById('clock');
+const arc = document.getElementById('arc');
+const stage = document.getElementById('stage');
+const stateLabel = document.getElementById('stateLabel');
+const btnStart = document.getElementById('btnStart');
+const btnStop = document.getElementById('btnStop');
+const inMin = document.getElementById('inMin');
+const inSec = document.getElementById('inSec');
+const config = document.getElementById('config');
+const historyList = document.getElementById('historyList');
+
+const CIRC = 2 * Math.PI * 140;
+arc.style.strokeDasharray = CIRC;
+arc.style.strokeDashoffset = CIRC;
+
+const COLORS = {
+  idle:     getVar('--idle'),
+  verde:    getVar('--verde'),
+  amarelo:  getVar('--amarelo'),
+  vermelho: getVar('--vermelho'),
+};
+function getVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+
+/* ---------- Estado ---------- */
+let running = false;
+let expectedMs = 0;     // tempo previsto
+let startWall = 0;      // Date.now() do início (para registro)
+let startPerf = 0;      // performance.now() do início (para precisão)
+let rafId = null;
+let currentStatus = ''; // 'verde' | 'amarelo' | 'vermelho' — usado para gravar só nas transições
+
+/* ---------- Presets ---------- */
+document.querySelectorAll('.presets button').forEach(b => {
+  b.addEventListener('click', () => {
+    const s = +b.dataset.s;
+    inMin.value = String(Math.floor(s/60)).padStart(2,'0');
+    inSec.value = String(s%60).padStart(2,'0');
+  });
+});
+
+/* ---------- Iniciar ---------- */
+btnStart.addEventListener('click', () => {
+  const m = clamp(parseInt(inMin.value||'0',10),0,99);
+  const s = clamp(parseInt(inSec.value||'0',10),0,59);
+  expectedMs = (m*60 + s) * 1000;
+  if (expectedMs <= 0){ flashInvalid(); return; }
+
+  running = true;
+  startWall = Date.now();
+  startPerf = performance.now();
+  currentStatus = '';
+  btnStart.disabled = true;
+  btnStop.disabled = false;
+  config.style.opacity = .4;
+  config.style.pointerEvents = 'none';
+
+  loop();
+});
+
+/* ---------- Finalizar ---------- */
+btnStop.addEventListener('click', () => finalize());
+
+/* ---------- Loop de contagem ---------- */
+function loop(){
+  const elapsed = performance.now() - startPerf;
+  const remaining = expectedMs - elapsed;   // pode ficar negativo
+  render(remaining);
+  const status = statusFor(remaining);
+  if (status !== currentStatus){
+    currentStatus = status;
+    pushLive(status, remaining);            // grava SÓ na transição
+  }
+  rafId = requestAnimationFrame(loop);
+}
+
+function statusFor(remaining){
+  if (remaining > 10000) return 'verde';
+  if (remaining > 0)     return 'amarelo';
+  return 'vermelho';
+}
+
+function render(remaining){
+  const color = COLORS[statusFor(remaining)];
+  clock.style.color = color;
+  arc.style.stroke = color;
+
+  // texto
+  const neg = remaining < 0;
+  const abs = Math.abs(remaining);
+  const totalSec = Math.floor(abs/1000);
+  const mm = String(Math.floor(totalSec/60)).padStart(2,'0');
+  const ss = String(totalSec%60).padStart(2,'0');
+  clock.textContent = (neg ? '-' : '') + mm + ':' + ss;
+
+  // anel: drena de cheio -> vazio; zera quando estoura
+  const frac = clamp(remaining / expectedMs, 0, 1);
+  arc.style.strokeDashoffset = CIRC * (1 - frac);
+
+  stage.classList.toggle('overtime', neg);
+  stateLabel.textContent = neg ? 'atraso' : (remaining > 10000 ? 'no prazo' : 'atenção');
+}
+
+/* ---------- Finalização ---------- */
+async function finalize(){
+  if (!running) return;
+  running = false;
+  cancelAnimationFrame(rafId);
+
+  const endWall = Date.now();
+  const realizadoMs = endWall - startWall;
+  const atrasoMs = Math.max(0, realizadoMs - expectedMs);
+  const status = atrasoMs > 0 ? 'atrasado' : 'no-prazo';
+
+  // congela mostrador
+  const finalRemaining = expectedMs - realizadoMs;
+  render(finalRemaining);
+  stateLabel.textContent = status === 'atrasado' ? 'finalizado · atraso' : 'finalizado · no prazo';
+
+  // libera UI
+  btnStart.disabled = false;
+  btnStop.disabled = true;
+  config.style.opacity = 1;
+  config.style.pointerEvents = 'auto';
+
+  // marca live como parado (LED apaga / neutro)
+  pushLive('idle', 0, false);
+
+  // grava histórico
+  if (db && online){
+    try {
+      await push(ref(db, 'rally/history'), {
+        inicio: startWall,
+        termino: endWall,
+        previstoMs: expectedMs,
+        realizadoMs,
+        atrasoMs,
+        status,
+        criadoEm: serverTimestamp()
+      });
+    } catch(e){ console.warn('Falha ao gravar histórico:', e); }
+  }
+}
+
+/* ---------- Live (o que o circuito lê) ---------- */
+/* Grava só nas transições de cor -> pouquíssimas escritas, latência de 1 push. */
+function pushLive(status, remainingMs, isRunning = true){
+  if (!db || !online) return;
+  set(ref(db, 'rally/live'), {
+    status,                 // 'verde' | 'amarelo' | 'vermelho' | 'idle'
+    running: isRunning,
+    expectedMs,
+    startAt: startWall,     // ESP32 pode recalcular localmente se quiser
+    remainingMs: Math.round(remainingMs),
+    updatedAt: Date.now()
+  }).catch(e => console.warn('Falha live:', e));
+}
+
+/* ---------- Histórico em tempo real ---------- */
+function subscribeHistory(){
+  const q = query(ref(db, 'rally/history'), orderByChild('criadoEm'), limitToLast(6));
+  onValue(q, (snap) => {
+    const items = [];
+    snap.forEach(c => items.push(c.val()));
+    items.reverse();
+    if (!items.length){
+      historyList.innerHTML = '<div class="empty">Nenhuma execução registrada.</div>';
+      return;
+    }
+    historyList.innerHTML = items.map(it => {
+      const real = fmt(it.realizadoMs);
+      const prev = fmt(it.previstoMs);
+      const hora = new Date(it.inicio).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+      const tag = it.status === 'atrasado' ? 'atrasado' : 'no-prazo';
+      const tagTxt = it.status === 'atrasado' ? '+' + fmt(it.atrasoMs) : 'no prazo';
+      return `<div class="row">
+        <div class="meta">
+          <span class="val">${real}</span>
+          <span class="t">${hora} · previsto ${prev}</span>
+        </div>
+        <span class="tag ${tag}">${tagTxt}</span>
+      </div>`;
+    }).join('');
+  });
+}
+
+/* ---------- Utils ---------- */
+function clamp(v,min,max){ return Math.max(min, Math.min(max, isNaN(v)?0:v)); }
+function fmt(ms){
+  const s = Math.floor(Math.abs(ms)/1000);
+  return String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0');
+}
+function flashInvalid(){
+  inMin.style.outline = '2px solid var(--vermelho)';
+  inSec.style.outline = '2px solid var(--vermelho)';
+  setTimeout(()=>{ inMin.style.outline=''; inSec.style.outline=''; }, 700);
+}
+
+// estado inicial
+render(0);
+clock.style.color = COLORS.idle;
+arc.style.stroke = COLORS.idle;
+</script>
+</body>
+</html>
